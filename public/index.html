@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blooket Zombie — Фронтенд Викторина</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="login-body">
+    <div class="login-container">
+      <!-- ЛОГОТИП И ОПИСАНИЕ ИГРЫ -->
+      <div class="login-logo">
+        <div class="logo-box">🧟‍♂️</div>
+        <h1>BLOOKET<span>ZOMBIE</span></h1>
+        <p class="subtitle">
+          Прокачивай базу, уничтожай зомби и учи Front-End!
+        </p>
+      </div>
+
+      <!-- ФОРМА ВХОДА ДЛЯ ИГРОКА -->
+      <div class="login-card">
+        <h2>Присоединиться к игре</h2>
+
+        <div class="input-group">
+          <label for="input-pin">ПИН-КОД КОМНАТЫ</label>
+          <input
+            type="number"
+            id="input-pin"
+            placeholder="Например: 482910"
+            max="999999"
+            min="100000"
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="input-name">ВАШ НИКНЕЙМ</label>
+          <input
+            type="text"
+            id="input-name"
+            placeholder="Введите имя..."
+            maxlength="15"
+          />
+        </div>
+
+        <button id="btn-join" class="primary-btn">Войти в бой</button>
+        <div id="login-error" class="error-msg hidden"></div>
+      </div>
+
+      <!-- ПАНЕЛЬ ДЛЯ УЧИТЕЛЯ / ВЕДУЩЕГО -->
+      <div class="host-redirect-card">
+        <span>Хотите запустить игру для класса?</span>
+        <a href="host.html" class="secondary-btn">Создать комнату (Хост)</a>
+      </div>
+    </div>
+
+    <!-- ПОДКЛЮЧЕНИЕ КЛИЕНТСКОГО МОДУЛЯ И СЦЕНАРИЯ ВХОДА -->
+    <script src="client.js"></script>
+    <script>
+      document.getElementById("btn-join").onclick = async () => {
+        const pinInput = document.getElementById("input-pin").value.trim();
+        const nameInput = document.getElementById("input-name").value.trim();
+        const errorDiv = document.getElementById("login-error");
+
+        // Сброс ошибок
+        errorDiv.classList.add("hidden");
+        errorDiv.innerText = "";
+
+        // Валидация полей
+        if (!pinInput || pinInput.length !== 6) {
+          showError("Введите корректный 6-значный PIN-код комнаты!");
+          return;
+        }
+        if (!nameInput) {
+          showError("Введите ваш никнейм для игры!");
+          return;
+        }
+
+        // Блокируем кнопку на время запроса
+        const btn = document.getElementById("btn-join");
+        btn.disabled = true;
+        btn.innerText = "Подключение...";
+
+        try {
+          // Вызываем метод авторизации из client.js
+          const success = await window.GameClient.joinRoom(pinInput, nameInput);
+          if (success) {
+            // Перенаправляем игрока на саму арену с Canvas
+            window.location.href = "game.html";
+          }
+        } catch (error) {
+          showError(error.message || "Ошибка подключения к комнате.");
+        } finally {
+          btn.disabled = false;
+          btn.innerText = "Войти в бой";
+        }
+      };
+
+      function showError(msg) {
+        const errorDiv = document.getElementById("login-error");
+        errorDiv.innerText = msg;
+        errorDiv.classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>

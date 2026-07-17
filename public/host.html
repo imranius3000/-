@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Панель Ведущего — Зомби Викторина</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="host-body">
+    <!-- КРУПНАЯ ВЕРХНЯЯ ПАНЕЛЬ ПОДКЛЮЧЕНИЯ -->
+    <div id="host-header">
+      <div class="connect-info">
+        <h1>Вход на платформу Blooket-Zombie</h1>
+        <p>Перейдите на главную страницу и введите код:</p>
+      </div>
+      <div id="pin-display">
+        <span class="pin-label">PIN-КОД:</span>
+        <span id="room-pin">------</span>
+      </div>
+    </div>
+
+    <!-- ГЛАВНЫЙ БЛОК СТАТИСТИКИ И ЛИДЕРБОРДА -->
+    <div id="host-container">
+      <!-- ЛИДЕРБОРД (ТОП ИГРОКОВ ПО ДЕНЬГАМ) -->
+      <div class="leaderboard-box">
+        <h2>🏆 Таблица лидеров (Побеждает самый богатый)</h2>
+        <div class="table-wrapper">
+          <table id="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Место</th>
+                <th>Имя игрока</th>
+                <th>Добытые деньги ($)</th>
+                <th>Точность ответов (%)</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-data">
+              <tr>
+                <td colspan="4" class="no-players">
+                  Ожидание подключения игроков...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- АНАЛИТИКА ОШИБОК (НИЖНЯЯ ПАНЕЛЬ) -->
+      <div class="analytics-box">
+        <h3>⚠️ Самый сложный вопрос для игроков</h3>
+        <p class="analytics-desc">
+          Здесь выводится вопрос, на котором совершено больше всего ошибок в
+          реальном времени:
+        </p>
+        <div id="worst-question-card">
+          <p id="worst-question-text">
+            Ошибок пока нет. Игроки щелкают вопросы как орешки!
+          </p>
+          <div id="worst-question-count-badge" class="hidden">
+            Ошибок: <span id="worst-errors-count">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ПОДКЛЮЧЕНИЕ МОДУЛЕЙ СВЯЗИ И СЦЕНАРИЯ ХОСТА -->
+    <script src="client.js"></script>
+    <script>
+      // Логика управления экраном ведущего
+      let currentPin = "";
+      let statsInterval = null;
+
+      // Инициализация комнаты при загрузке страницы
+      async function initHostRoom() {
+        try {
+          // Запрашиваем у сервера создание новой комнаты и генерацию PIN
+          currentPin = await window.GameClient.createRoom();
+          document.getElementById("room-pin").innerText = currentPin;
+
+          // Запускаем постоянное обновление данных каждые 2 секунды
+          startStatsPolling();
+        } catch (error) {
+          console.error("Не удалось запустить комнату:", error);
+          document.getElementById("room-pin").innerText = "ОШИБКА";
+        }
+      }
+
+      // Цикл регулярного опроса сервера для обновления таблиц
+      function startStatsPolling() {
+        statsInterval = setInterval(async () => {
+          if (!currentPin) return;
+
+          try {
+            const data = await window.GameClient.getStats();
+            if (!data) return;
+
+            updateLeaderboard(data.players);
+            updateWorstQuestion(data.worstQuestion, data.totalErrorsOnWorst);
+          } catch (err) {
+            console.error("Ошибка обновления статистики:", err);
+          }
+        }, 2000);
+      }
+
+      // Обновление HTML таблицы лидеров
+      function updateLeaderboard(players) {
+        const tbody = document.getElementById("leaderboard-data");
+
+        if (!players || players.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="no-players">Ожидание подключения игроков...</td></tr>`;
+          return;
+        }
+
+        // Рендерим строки таблицы (данные уже отсортированы сервером по деньгам)
+        tbody.innerHTML = players
+          .map((player, index) => {
+            let rankClass = "";
+            if (index === 0) rankClass = "🥇";
+            else if (index === 1) rankClass = "🥈";
+            else if (index === 2) rankClass = "🥉";
+            else rankClass = `${index + 1}`;
+
+            return `
+                    <tr class="${index === 0 ? "top-player-row" : ""}">
+                        <td class="rank-cell">${rankClass}</td>
+                        <td class="player-name">${escapeHTML(player.name)}</td>
+                        <td class="player-money">${Math.floor(player.money)} $</td>
+                        <td class="player-percent">
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: ${player.correctPercent}%"></div>
+                                <span class="percent-text">${player.correctPercent}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+          })
+          .join("");
+      }
+
+      // Вывод самого сложного вопроса внизу экрана
+      function updateWorstQuestion(text, errorCount) {
+        const questionTextEl = document.getElementById("worst-question-text");
+        const badgeEl = document.getElementById("worst-question-count-badge");
+        const countEl = document.getElementById("worst-errors-count");
+
+        if (errorCount > 0) {
+          questionTextEl.innerText = text;
+          countEl.innerText = errorCount;
+          badgeEl.classList.remove("hidden");
+          questionTextEl.style.color = "#ff4d4d"; // Подсвечиваем сложный вопрос красным
+        } else {
+          questionTextEl.innerText = "Ошибок пока нет. Все отвечают правильно!";
+          badgeEl.classList.add("hidden");
+          questionTextEl.style.color = "#aaa";
+        }
+      }
+
+      // Защита от XSS (внедрения вредоносного кода через никнеймы)
+      function escapeHTML(str) {
+        return str.replace(
+          /[&<>'"]/g,
+          (tag) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              "'": "&#39;",
+              '"': "&quot;",
+            })[tag] || tag,
+        );
+      }
+
+      // Очистка таймеров при закрытии вкладки хоста
+      window.onbeforeunload = () => {
+        if (statsInterval) clearInterval(statsInterval);
+        window.GameClient.leaveRoom();
+      };
+
+      // Запуск
+      initHostRoom();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Битва с Зомби: Фронтенд Викторина</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ ИГРОКА (Статистика в реальном времени) -->
+    <div id="game-hud">
+      <div class="hud-item">Игрок: <span id="hud-name">Загрузка...</span></div>
+      <div class="hud-item" style="color: #ffd700">
+        Золото: <span id="hud-money">0</span> $
+      </div>
+      <div class="hud-item" style="color: #ff4d4d">
+        База HP: <span id="hud-base-hp">100</span>
+      </div>
+      <div class="hud-item" style="color: #2ecc71">
+        Зомби до вопроса: <span id="hud-zombie-counter">5</span>
+      </div>
+    </div>
+
+    <!-- ИГРОВОЙ ЭКРАН CANVAS (Графика Side-View: кубические зомби, турели) -->
+    <div id="canvas-container">
+      <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+      <!-- Кнопки управления покупками на базе прямо поверх Canvas -->
+      <div id="build-menu">
+        <button id="btn-build-turret" class="build-btn">
+          Купить турель (150 $)
+        </button>
+        <button id="btn-repair-base" class="build-btn">
+          Починить базу (50 $)
+        </button>
+      </div>
+    </div>
+
+    <!-- ТАЙМЕР ВОЗРОЖДЕНИЯ (Показывается при смерти игрока на 3 секунды) -->
+    <div id="respawn-overlay" class="overlay hidden">
+      <div class="overlay-content">
+        <h1 style="color: #ff4d4d; font-size: 3rem; margin-bottom: 10px">
+          ВЫ ПОГИБЛИ!
+        </h1>
+        <p style="font-size: 1.2rem; margin-bottom: 20px">
+          Потеряно 40% накопленного золота.
+        </p>
+        <div id="respawn-timer" class="timer-countdown">3</div>
+      </div>
+    </div>
+
+    <!-- ОКНО ВИКТОРИНЫ (Всплывает каждые 5 зомби) -->
+    <div id="quiz-overlay" class="overlay hidden">
+      <div class="quiz-box">
+        <div class="quiz-header">
+          <span id="question-category" class="badge">Advanced Front-End</span>
+          <span id="quiz-timer">⏱️ Вопрос в разброс</span>
+        </div>
+
+        <h2 id="question-text">Текст вопроса по CSS/JS загружается...</h2>
+
+        <div id="options-container" class="options-grid">
+          <!-- Кнопки вариантов ответов генерируются в game.js -->
+          <button class="option-btn">Вариант 1</button>
+          <button class="option-btn">Вариант 2</button>
+          <button class="option-btn">Вариант 3</button>
+          <button class="option-btn">Вариант 4</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ОКНО ВЫБОРА УЛУЧШЕНИЙ (Показывается при ПРАВИЛЬНОМ ответе) -->
+    <div id="upgrade-overlay" class="overlay hidden">
+      <div class="upgrade-box">
+        <h2>ОТВЕТ ВЕРЕН! Выберите карту улучшения:</h2>
+        <p style="color: #aaa; margin-bottom: 25px">
+          Выбор из 3 случайных карт (всего в базе 40 видов)
+        </p>
+
+        <div id="cards-container" class="cards-grid">
+          <!-- 3 Карточки генерируются динамически через JS -->
+          <div class="upgrade-card">
+            <h3>Название карты</h3>
+            <p>Описание эффекта улучшения</p>
+          </div>
+          <div class="upgrade-card">
+            <h3>Название карты</h3>
+            <p>Описание эффекта улучшения</p>
+          </div>
+          <div class="upgrade-card">
+            <h3>Название карты</h3>
+            <p>Описание эффекта улучшения</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ПОДКЛЮЧЕНИЕ СКРИПТОВ СВЯЗИ И ДВИЖКА -->
+    <script src="client.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

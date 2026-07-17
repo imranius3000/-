@@ -1,0 +1,16 @@
+{
+  "name": "zombie-blook-game",
+  "version": "1.0.0",
+  "description": "Интерактивная онлайн-викторина по фронтенду в стиле Blooket",
+  "main": "api/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node api/server.js",
+    "dev": "vercel dev"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
